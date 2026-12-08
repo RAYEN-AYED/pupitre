@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pupitre — Toute l'école, sur un seul pupitre</title>
+  <meta name="description" content="Pupitre : emploi du temps, carnet de notes, appel et devoirs d'un collège, réunis dans un seul espace.">
+  <meta name="theme-color" content="#4b3bff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234b3bff'/%3E%3Cpath d='M18 44 L32 16 L46 44 Z' fill='%23c8f560'/%3E%3Ccircle cx='32' cy='36' r='5' fill='%234b3bff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      try {
+        var t = JSON.parse(localStorage.getItem('pupitre-theme'));
+        if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      } catch (e) { /* stockage indisponible */ }
+      var s = null;
+      try { s = localStorage.getItem('pupitre-session') || sessionStorage.getItem('pupitre-session'); } catch (e) { s = null; }
+      if (!s) document.documentElement.classList.add('locked');
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Aller au contenu</a>
+
+  <!-- Accès : connexion ou création de compte -->
+  <div class="auth" id="auth">
+    <section class="auth__brand" aria-labelledby="authTitle">
+      <a class="brand brand--light" href="#auth" aria-label="Pupitre">
+        <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="11"/><path d="M11 28 L20 10 L29 28 Z"/><circle cx="20" cy="23" r="3.2"/></svg></span>
+        <span class="brand__name">Pupitre</span>
+      </a>
+      <h1 class="auth__title" id="authTitle">Toute l'école,<br><span class="hl">un seul compte.</span></h1>
+      <ul class="auth__perks">
+        <li>Emploi du temps du lundi au samedi, 100&nbsp;% personnalisable</li>
+        <li>Chaque compte est validé par la direction, qui attribue les rôles</li>
+        <li>Notes, présences et examens : chacun ne voit que ce qui le concerne</li>
+      </ul>
+      <p class="auth__fine">Projet de démonstration : les comptes et les matières sont enregistrés dans ce navigateur.</p>
+    </section>
+
+    <div class="auth__side">
+      <div class="card auth__card">
+        <div class="auth__tabs" role="tablist" aria-label="Accès à Pupitre">
+          <button type="button" role="tab" class="auth__tab is-active" id="tabLogin" aria-selected="true" aria-controls="loginForm">Se connecter</button>
+          <button type="button" role="tab" class="auth__tab" id="tabSignup" aria-selected="false" aria-controls="signupForm" tabindex="-1">Créer un compte</button>
+        </div>
+
+        <form class="form auth__form" id="loginForm" role="tabpanel" aria-labelledby="tabLogin" novalidate>
+          <h2 class="auth__h">Bon retour 👋</h2>
+          <p class="muted auth__sub">Connectez-vous pour accéder à votre établissement.</p>
+          <div class="field">
+            <label for="lgEmail">E-mail</label>
+            <input id="lgEmail" type="email" autocomplete="username" aria-describedby="lgEmailErr">
+            <p class="field__err" id="lgEmailErr"></p>
+          </div>
+          <div class="field">
+            <label for="lgPass">Mot de passe</label>
+            <div class="pw">
+              <input id="lgPass" type="password" autocomplete="current-password" aria-describedby="lgPassErr">
+              <button type="button" class="pw__toggle" data-toggle-pw="lgPass" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
+            </div>
+            <p class="field__err" id="lgPassErr"></p>
+          </div>
+          <label class="check"><input type="checkbox" id="lgRemember" checked> <span>Rester connecté sur cet appareil</span></label>
+          <p class="auth__alert" id="loginErr" role="alert" hidden></p>
+          <button class="btn btn--primary btn--block" type="submit">Se connecter</button>
+          <div class="auth__or"><span>ou</span></div>
+          <p class="demo__label">Essayer en démonstration :</p>
+          <div class="demo">
+            <button class="btn btn--ghost btn--small" type="button" data-demo="prof" id="authDemo">Professeur</button>
+            <button class="btn btn--ghost btn--small" type="button" data-demo="eleve">Élève</button>
+            <button class="btn btn--ghost btn--small" type="button" data-demo="parent">Parent</button>
+            <button class="btn btn--ghost btn--small" type="button" data-demo="direction">Direction</button>
+          </div>
+          <p class="auth__switch">Pas encore de compte ? <button type="button" class="linkish" data-go="signup">Créer un compte</button></p>
+        </form>
+
+        <div class="auth__pending" id="pendingPanel" role="status" hidden>
+          <div class="auth__pending-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <h2 class="auth__h" id="pendingTitle">Compte en attente de validation</h2>
+          <p id="pendingText"></p>
+          <p class="auth__pending-role" id="pendingRole"></p>
+          <button type="button" class="btn btn--ghost btn--block" id="pendingBack">Retour à la connexion</button>
+        </div>
+
+        <form class="form auth__form" id="signupForm" role="tabpanel" aria-labelledby="tabSignup" novalidate hidden>
+          <h2 class="auth__h">Créer votre compte</h2>
+          <p class="muted auth__sub">La direction validera votre compte et vous attribuera votre rôle.</p>
+          <div class="field">
+            <label for="suName">Nom et prénom</label>
+            <input id="suName" type="text" autocomplete="name" maxlength="40" aria-describedby="suNameErr">
+            <p class="field__err" id="suNameErr"></p>
+          </div>
+          <div class="form__row">
+            <div class="field">
+              <label for="suEmail">E-mail</label>
+              <input id="suEmail" type="email" autocomplete="email" aria-describedby="suEmailErr">
+              <p class="field__err" id="suEmailErr"></p>
+            </div>
+            <div class="field">
+              <label for="suRole">Profil demandé</label>
+              <select id="suRole" aria-describedby="suRoleErr">
+                <option value="">Choisir…</option>
+                <option>Enseignant</option><option>Élève</option><option>Parent</option><option>Vie scolaire</option><option>Direction</option>
+              </select>
+              <p class="field__err" id="suRoleErr"></p>
+            </div>
+          </div>
+          <div id="suExtra" class="su-extra"></div>
+          <div class="field">
+            <label for="suPass">Mot de passe <span class="opt">(8 caractères, une lettre et un chiffre)</span></label>
+            <div class="pw">
+              <input id="suPass" type="password" autocomplete="new-password" aria-describedby="suPassErr suPassMeter">
+              <button type="button" class="pw__toggle" data-toggle-pw="suPass" aria-label="Afficher le mot de passe" aria-pressed="false">Afficher</button>
+            </div>
+            <div class="meter" id="suPassMeter" aria-live="polite"><span></span><span></span><span></span><em id="suPassLabel"></em></div>
+            <p class="field__err" id="suPassErr"></p>
+          </div>
+          <div class="field">
+            <label for="suPass2">Confirmer le mot de passe</label>
+            <input id="suPass2" type="password" autocomplete="new-password" aria-describedby="suPass2Err">
+            <p class="field__err" id="suPass2Err"></p>
+          </div>
+          <button class="btn btn--primary btn--block" type="submit">Créer mon compte</button>
+          <p class="auth__switch">Déjà inscrit ? <button type="button" class="linkish" data-go="login">Se connecter</button></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <header class="topbar" id="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="#accueil" aria-label="Pupitre, accueil">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40"><rect width="40" height="40" rx="11"/><path d="M11 28 L20 10 L29 28 Z"/><circle cx="20" cy="23" r="3.2"/></svg>
+        </span>
+        <span class="brand__name">Pupitre</span>
+      </a>
+      <nav class="nav" id="nav" aria-label="Navigation principale">
+        <a href="#comptes" id="navComptes" hidden>Comptes <span class="nav__badge" id="navBadge" hidden>0</span></a>
+        <a href="#planning">Emploi du temps</a>
+        <a href="#notes">Notes</a>
+        <a href="#appel">Appel</a>
+        <a href="#devoirs">Examens</a>
+        <a href="#inscription">Inscription</a>
+      </nav>
+      <div class="topbar__actions">
+        <div class="bell" id="bellMenu">
+          <button type="button" class="icon-btn bell__btn" id="bellBtn" aria-haspopup="true" aria-expanded="false" aria-controls="bellPanel" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+            <span class="bell__count" id="bellCount" hidden>0</span>
+          </button>
+          <div class="bell__panel card" id="bellPanel" hidden>
+            <div class="bell__head"><strong>Notifications</strong><button type="button" class="linkish" id="bellReadAll">Tout marquer comme lu</button></div>
+            <ul class="bell__list" id="bellList"></ul>
+          </div>
+        </div>
+        <div class="user" id="userMenu">
+          <button type="button" class="user__btn" id="userBtn" aria-haspopup="true" aria-expanded="false" aria-controls="userPanel" aria-label="Mon compte">
+            <span class="avatar" id="userAvatar" aria-hidden="true"></span><span class="user__name" id="userName"></span>
+          </button>
+          <div class="user__panel card" id="userPanel" hidden>
+            <p class="user__who"><strong id="userFull"></strong><span id="userRole"></span><small id="userEmail"></small></p>
+            <button type="button" class="btn btn--ghost btn--small btn--block" id="logoutBtn">Se déconnecter</button>
+          </div>
+        </div>
+        <button class="icon-btn" id="themeToggle" type="button" aria-label="Activer le thème sombre" aria-pressed="false">
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+        </button>
+        <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="nav">
+          <span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- ACCUEIL -->
+    <section class="hero" id="accueil">
+      <div class="wrap hero__grid">
+        <div class="hero__copy">
+          <p class="eyebrow"><span class="dot"></span> Collège Les Oliviers · Trimestre 1</p>
+          <h1 class="hero__title">Toute l'école,<br><span class="hl">sur un seul</span> pupitre.</h1>
+          <p class="hero__lead">Emploi du temps, carnet de notes, appel et devoirs : un seul espace clair pour les enseignants, la vie scolaire et les familles.</p>
+          <div class="hero__cta">
+            <a class="btn btn--primary" href="#planning">Ouvrir la semaine</a>
+            <a class="btn btn--ghost" href="#inscription">Inscrire un élève</a>
+          </div>
+        </div>
+        <aside class="today card" aria-labelledby="todayTitle">
+          <div class="today__head">
+            <h2 id="todayTitle">Aujourd'hui · 3e B</h2>
+            <span class="pill pill--live"><span class="dot"></span> En direct</span>
+          </div>
+          <ol class="today__list" id="todayList"></ol>
+        </aside>
+      </div>
+      <div class="wrap kpis" id="kpis">
+        <article class="kpi kpi--indigo">
+          <p class="kpi__label">Élèves inscrits</p>
+          <p class="kpi__value"><span class="count" data-target="642">0</span></p>
+          <p class="kpi__meta">+38 depuis la rentrée</p>
+        </article>
+        <article class="kpi kpi--lime">
+          <p class="kpi__label">Taux de présence</p>
+          <p class="kpi__value"><span class="count" data-target="96.4" data-decimals="1">0</span><small>%</small></p>
+          <p class="kpi__meta">Semaine en cours</p>
+        </article>
+        <article class="kpi kpi--coral">
+          <p class="kpi__label">Moyenne générale</p>
+          <p class="kpi__value"><span class="count" data-target="13.8" data-decimals="1">0</span><small>/20</small></p>
+          <p class="kpi__meta">+0,6 pt vs l'an dernier</p>
+        </article>
+        <article class="kpi kpi--sky">
+          <p class="kpi__label">Devoirs rendus</p>
+          <p class="kpi__value"><span class="count" data-target="1284">0</span></p>
+          <p class="kpi__meta">92 % à l'heure</p>
+        </article>
+      </div>
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee__track">
+          <span>Mathématiques</span><span>Français</span><span>Anglais</span><span>Sciences</span><span>Physique-Chimie</span><span>Histoire-Géo</span><span>Arabe</span><span>Arts plastiques</span><span>Éducation physique</span>
+          <span>Mathématiques</span><span>Français</span><span>Anglais</span><span>Sciences</span><span>Physique-Chimie</span><span>Histoire-Géo</span><span>Arabe</span><span>Arts plastiques</span><span>Éducation physique</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPTES (direction) -->
+    <section class="section" id="comptes" aria-labelledby="comptesTitle" hidden>
+      <div class="wrap">
+        <div class="section__head">
+          <div>
+            <p class="kicker">00 · Comptes</p>
+            <h2 class="section__title" id="comptesTitle">Chaque compte, <em>validé</em> par la direction.</h2>
+          </div>
+          <p class="section__lead">Les nouveaux comptes restent en attente. Attribuez à chacun son rôle : professeur et sa matière, élève, parent et ses enfants, vie scolaire ou direction.</p>
+        </div>
+        <div id="accountsView" class="role-view"></div>
+      </div>
+    </section>
+
+    <!-- EMPLOI DU TEMPS -->
+    <section class="section" id="planning" aria-labelledby="planningTitle">
+      <div class="wrap">
+        <div class="section__head">
+          <div>
+            <p class="kicker">01 · Emploi du temps</p>
+            <h2 class="section__title" id="planningTitle">Une semaine qui se <em>réorganise</em> en un geste.</h2>
+          </div>
+          <p class="section__lead">Du lundi au samedi, de 8 h à 17 h. Glissez un cours vers un autre créneau, ou touchez-le puis touchez le créneau voulu. Chaque créneau se personnalise : matière libre, pause, note et couleur.</p>
+        </div>
+
+        <div class="planner card">
+          <div class="planner__bar">
+            <div class="seg" role="radiogroup" aria-label="Classe">
+              <button type="button" class="seg__btn is-active" role="radio" aria-checked="true" data-class="3B">3e B</button>
+              <button type="button" class="seg__btn" role="radio" aria-checked="false" data-class="4A">4e A</button>
+              <button type="button" class="seg__btn" role="radio" aria-checked="false" data-class="5C">5e C</button>
+            </div>
+            <div class="planner__tools">
+              <span class="planner__hint" id="plannerHint" aria-live="polite">Aucun créneau sélectionné</span>
+              <button type="button" class="btn btn--small btn--primary" id="plannerEdit" hidden>Modifier</button>
+              <button type="button" class="btn btn--small btn--danger" id="plannerDelete" hidden>Supprimer</button>
+              <button type="button" class="btn btn--small btn--ghost" id="plannerReset">Réinitialiser</button>
+            </div>
+          </div>
+          <div class="days" id="dayTabs" role="tablist" aria-label="Jour affiché">
+            <button type="button" role="tab" class="days__btn is-active" aria-selected="true" data-day="0">Lun</button>
+            <button type="button" role="tab" class="days__btn" aria-selected="false" data-day="1">Mar</button>
+            <button type="button" role="tab" class="days__btn" aria-selected="false" data-day="2">Mer</button>
+            <button type="button" role="tab" class="days__btn" aria-selected="false" data-day="3">Jeu</button>
+            <button type="button" role="tab" class="days__btn" aria-selected="false" data-day="4">Ven</button>
+            <button type="button" role="tab" class="days__btn" aria-selected="false" data-day="5">Sam</button>
+          </div>
+          <div class="planner__body">
+            <div class="grid" id="grid" data-show-day="0" aria-label="Grille de la semaine"></div>
+            <aside class="load" aria-labelledby="loadTitle">
+              <h3 id="loadTitle">Volume horaire</h3>
+              <ul class="load__list" id="loadList"></ul>
+              <p class="load__total"><span id="loadTotal">0</span> h de cours cette semaine</p>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTES -->
+    <section class="section section--tint" id="notes" aria-labelledby="notesTitle">
+      <div class="wrap">
+        <div class="section__head">
+          <div>
+            <p class="kicker">02 · Carnet de notes</p>
+            <h2 class="section__title" id="notesTitle">Les moyennes se calculent <em>toutes seules</em>.</h2>
+          </div>
+          <p class="section__lead" id="notesLead">Cherchez un élève, filtrez, triez, modifiez une note : moyennes et graphiques suivent en direct.</p>
+        </div>
+
+        <div id="notesView" class="role-view"></div>
+      </div>
+    </section>
+
+    <!-- APPEL -->
+    <section class="section" id="appel" aria-labelledby="appelTitle">
+      <div class="wrap">
+        <div class="section__head">
+          <div>
+            <p class="kicker">03 · Appel</p>
+            <h2 class="section__title" id="appelTitle">L'appel en <em>dix secondes</em>, pas en dix minutes.</h2>
+          </div>
+          <p class="section__lead" id="appelLead">Touchez un élève pour passer de présent à absent puis en retard. Le bilan se met à jour instantanément.</p>
+        </div>
+
+        <div id="rollView" class="role-view"></div>
+      </div>
+    </section>
+
+    <!-- DEVOIRS -->
+    <section class="section section--tint" id="devoirs" aria-labelledby="devoirsTitle">
+      <div class="wrap">
+        <div class="section__head">
+          <div>
+            <p class="kicker">04 · Devoirs &amp; examens</p>
+            <h2 class="section__title" id="devoirsTitle">Chaque devoir <em>avance</em> sous vos yeux.</h2>
+          </div>
+          <p class="section__lead" id="devoirsLead">Faites glisser une carte d'une colonne à l'autre, ou utilisez son bouton « Déplacer ». Ajoutez un devoir en deux champs.</p>
+        </div>
+
+        <div id="examsView" class="role-view"></div>
+        <div id="hwBlock" hidden>
+          <h3 class="block-title">Mes devoirs à la maison</h3>
+          <div class="board-tools">
+            <div class="chips" role="group" aria-label="Filtrer par matière" id="hwFilters"></div>
+            <button type="button" class="btn btn--primary btn--small" id="hwAddBtn">+ Nouveau devoir</button>
+          </div>
+          <div class="board" id="board">
+            <section class="col" data-col="todo" aria-labelledby="colTodo">
+              <header class="col__head"><h4 id="colTodo">À faire</h4><span class="col__count" data-count="todo">0</span></header>
+              <ul class="col__list" data-list="todo"></ul>
+            </section>
+            <section class="col" data-col="doing" aria-labelledby="colDoing">
+              <header class="col__head"><h4 id="colDoing">En cours</h4><span class="col__count" data-count="doing">0</span></header>
+              <ul class="col__list" data-list="doing"></ul>
+            </section>
+            <section class="col" data-col="done" aria-labelledby="colDone">
+              <header class="col__head"><h4 id="colDone">Rendu</h4><span class="col__count" data-count="done">0</span></header>
+              <ul class="col__list" data-list="done"></ul>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSCRIPTION -->
+    <section class="section" id="inscription" aria-labelledby="insTitle">
+      <div class="wrap ins">
+        <div class="ins__copy">
+          <p class="kicker">05 · Inscription</p>
+          <h2 class="section__title" id="insTitle">Une inscription <em>sans paperasse</em>.</h2>
+          <p class="section__lead">Les familles déposent leur demande en ligne. Chaque champ est vérifié avant l'envoi, et un numéro de dossier est attribué immédiatement.</p>
+          <ul class="ticks">
+            <li>Réponse de la vie scolaire sous 48 h</li>
+            <li>Dossier suivi en ligne</li>
+            <li>Aucune pièce à imprimer</li>
+          </ul>
+        </div>
+        <form class="card form" id="insForm" novalidate>
+          <div class="form__row">
+            <div class="field">
+              <label for="fStudent">Nom de l'élève</label>
+              <input id="fStudent" name="student" type="text" autocomplete="off" required aria-describedby="eStudent">
+              <p class="field__err" id="eStudent"></p>
+            </div>
+            <div class="field">
+              <label for="fBirth">Date de naissance</label>
+              <input id="fBirth" name="birth" type="date" required aria-describedby="eBirth">
+              <p class="field__err" id="eBirth"></p>
+            </div>
+          </div>
+          <div class="form__row">
+            <div class="field">
+              <label for="fLevel">Niveau demandé</label>
+              <select id="fLevel" name="level" required aria-describedby="eLevel">
+                <option value="">Choisir…</option>
+                <option>6e</option><option>5e</option><option>4e</option><option>3e</option>
+              </select>
+              <p class="field__err" id="eLevel"></p>
+            </div>
+            <div class="field">
+              <label for="fParent">Responsable légal</label>
+              <input id="fParent" name="parent" type="text" autocomplete="name" required aria-describedby="eParent">
+              <p class="field__err" id="eParent"></p>
+            </div>
+          </div>
+          <div class="form__row">
+            <div class="field">
+              <label for="fEmail">E-mail</label>
+              <input id="fEmail" name="email" type="email" autocomplete="email" required aria-describedby="eEmail">
+              <p class="field__err" id="eEmail"></p>
+            </div>
+            <div class="field">
+              <label for="fPhone">Téléphone <span class="opt">(8 chiffres)</span></label>
+              <input id="fPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" required aria-describedby="ePhone">
+              <p class="field__err" id="ePhone"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="fMsg">Message <span class="opt">(facultatif)</span></label>
+            <textarea id="fMsg" name="message" rows="3" maxlength="400"></textarea>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="fConsent" required aria-describedby="eConsent">
+            <span>J'accepte que ces informations soient utilisées pour traiter la demande.</span>
+          </label>
+          <p class="field__err" id="eConsent"></p>
+          <button class="btn btn--primary btn--block" type="submit">Envoyer la demande</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer__inner">
+      <a class="brand" href="#accueil">
+        <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="11"/><path d="M11 28 L20 10 L29 28 Z"/><circle cx="20" cy="23" r="3.2"/></svg></span>
+        <span class="brand__name">Pupitre</span>
+      </a>
+      <p class="muted">Projet de démonstration : établissement, élèves et notes fictifs.</p>
+    </div>
+  </footer>
+
+  <!-- Modale : fiche élève / ajout -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="icon-btn modal__close" type="button" data-close aria-label="Fermer">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
